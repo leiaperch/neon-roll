@@ -1,180 +1,67 @@
-# SILLON
+<p align="center"><a href="https://leiaperch.github.io/neon-roll/"><img src="docs/images/track.jpg" alt="A green track winding between purple blocks under a blue sky" width="100%"></a></p>
 
-Jeu d'adresse web pour téléphone. Un diamant de platine lit un disque : il
-avance seul dans le sillon, on le dirige au doigt pour éviter les obstacles,
-franchir les trous et ramasser les diamants. Cinq pistes, cinq genres
-musicaux, chacune avec son tempo, sa lumière et son décor.
+<h1 align="center">SILLON</h1>
 
-Tout est original et produit par le code : les cartes, la musique et les
-visuels. Aucun asset importé, aucun fichier audio.
+<p align="center">A rhythm game for phones where the music draws the level.<br>
+<a href="https://leiaperch.github.io/neon-roll/">Play in the browser</a> · <a href="https://www.altaxia.fr/projets/sillon/">Project page</a> · <a href="README.fr.md">Lire en français</a></p>
 
-## Le disque
+"Sillon" is French for the groove of a record. A ball rolls along it on its own, and you steer it with one finger: avoid the obstacles, clear the gaps, pick up the diamonds and the three crowns.
 
-| | Piste | Genre | Tempo | Durée | Caractère |
-| --- | --- | --- | --- | --- | --- |
-| A1 | Boule à Facettes | French house | 118 | 1:05 | large et roulante, on y apprend le geste |
-| A2 | Sous-sol, 4 h | Techno | 128 | 1:00 | une cellule obstinée, barres et faisceaux |
-| B3 | Ascension | Trance | 138 | 0:56 | notes tenues, portes bien détachées |
-| B4 | Cartouche 03 | Chiptune | 150 | 0:51 | damiers, pistons, tout est carré |
-| B5 | Course de Nuit | Drum and bass | 172 | 0:45 | la plus rapide, portes espacées de force |
+The tracks and the music are both made by the code. There is no imported model and no audio file. The interface is in French.
 
-Le tempo n'est pas décoratif : il fixe la vitesse de défilement. La house
-avance à 7,9 unités par seconde, la drum and bass à 11,5. La caméra recule
-d'autant, pour garder un temps de lecture comparable.
+<p align="center">
+<img src="docs/images/menu.jpg" alt="Record sleeve with the list of tracks" width="31%">
+<img src="docs/images/brief.jpg" alt="Card of the first track: tempo, length and best score" width="31%">
+<img src="docs/images/play.jpg" alt="The ball facing a sweeping bar" width="31%">
+</p>
 
-## Le niveau suit le lead
+## The record
 
-C'est le principe du jeu. La carte n'est pas écrite à côté de la musique, elle
-est **dessinée par elle** : chaque attaque du crochet devient une porte, et la
-porte se déplace d'une colonne à chaque attaque. Si l'instrumental fait
-« boum boum » sur deux croches, il y a deux portes coup sur coup, donc deux
-esquives. Rien à synchroniser à la main, la carte est une conséquence de la
-mélodie.
+Eleven tracks, from the slowest to the fastest. The tempo sets the speed of the ball, so the difficulty rises with it.
 
-Une piste décrit donc son crochet, ses accents (l'ossature rythmique du lead,
-ce qu'on taperait dans les mains) et son plan : quelle section est calme,
-laquelle est un mur de blocs, où sont les checkpoints, les sauts et les
-couronnes. Le reste est déduit par `src/composer.js`.
+| Side | Track | Genre | BPM | Length |
+|---|---|---|---|---|
+| A | Marée Basse | Beach house | 108 | 1:11 |
+| A | Boule à Facettes | Future house | 125 | 1:01 |
+| A | Sous-sol, 4 h | Melodic techno | 126 | 1:01 |
+| A | Grand Angle | EDM | 132 | 0:58 |
+| A | Atelier | Industrial techno | 134 | 0:57 |
+| B | Ascension | Trance | 136 | 0:56 |
+| B | Guimauve | Future bass | 145 | 0:53 |
+| B | Cartouche 03 | Chiptune | 148 | 0:52 |
+| B | Contrecoup | Hardstyle | 152 | 0:51 |
+| B | Grand Format | Big room | 156 | 0:49 |
+| B | Roulement | Hard dance | 162 | 0:47 |
 
-Cela impose une contrainte de géométrie qui n'est pas intuitive. Deux
-obstacles sur des lignes voisines laissent une fenêtre de `1 - 2 × halfZ`
-ligne pour changer de colonne : avec une demi-profondeur de collision de 0,48
-ligne, cette fenêtre tombe à 0,04 ligne, c'est-à-dire rien. Les portes
-rapprochées sont alors infranchissables quelle que soit la vitesse du doigt.
-La profondeur est donc bridée à 0,31 ligne, plus courte que le bloc visible.
+| | |
+|---|---|
+| ![Marée Basse, a beach at the end of the day](docs/images/beach-house.jpg) | ![Guimauve, all in pink and purple](docs/images/future-bass.jpg) |
 
-## Démarrer
+## How it works
+
+- **The melody writes the level.** Each accent of the lead becomes a gate, and the gate moves one column each time. Two quick notes make two quick dodges. See [`composer.js`](src/composer.js).
+- **The music is the clock.** One row of the level lasts one eighth note. The ball's position is read from the audio clock, so obstacles land on the beat at any frame rate.
+- **The sound is synthesised.** Instruments are computed in memory, then played through a small virtual studio. See [`synth.js`](src/synth.js).
+- **Every level is checked.** A validator proves there is a way through each track, and an autopilot plays them.
+- **It installs like an app.** Once added to the home screen, the game runs full screen and offline.
+
+## Run it
 
 ```bash
 npm install
-```
-
-```bash
 npm run dev
 ```
 
-Le serveur écoute sur le port 5183 et accepte le réseau local : sur le
-téléphone, ouvrir `http://<ip-du-pc>:5183`. Pour la version déployable :
-
-```bash
-npm run build
-```
-
-En HTTPS, le service worker s'installe et le jeu devient installable sur
-l'écran d'accueil (plein écran, portrait) et jouable hors ligne.
-
-## Principe de synchronisation
-
-Une ligne de carte vaut exactement une croche du morceau qui l'accompagne, et
-l'horloge du jeu est celle du contexte audio. La position de la bille se
-déduit du temps musical, jamais du temps écoulé entre deux images : les
-obstacles tombent donc sur les temps quel que soit le nombre d'images par
-seconde, et une reprise au checkpoint redémarre la musique à la bonne croche.
-
-Les obstacles animés suivent la même règle. Leur position est une fonction du
-temps musical, donc leur état au moment où la bille atteint une ligne est
-toujours le même, et c'est exactement celui que le validateur a vérifié.
-
-## Écrire une piste
-
-Une piste ne s'écrit pas d'un bloc : on écrit des **phrases de huit lignes**
-(une mesure) et on les **arrange**, comme le morceau qui les accompagne.
-Répéter une phrase puis la reprendre en miroir donne la même sensation qu'un
-refrain, et tout reste écrit à la main.
-
-```js
-phrases: {
-  slalom: `
-    .#####.
-    .##X##.
-    .#####.
-    .#X#X#.
-    ...`,
-},
-arrangement: ['intro', 'slalom', 'slalom:m', 'halte'],
-```
-
-Le suffixe `:m` joue la phrase en miroir, tapis roulants inversés compris.
-
-| Caractère | Case |
-| --- | --- |
-| `.` | vide, la bille tombe |
-| `#` | sol |
-| `X` | bloc à esquiver |
-| `o` | diamant |
-| `Q` | couronne |
-| `^` | tremplin, saut de 5 lignes |
-| `*` | checkpoint sur toute la ligne |
-| `~` | barre balayeuse |
-| `=` | bloc coulissant |
-| `L` | faisceau : barre une moitié de piste, l'autre au temps suivant |
-| `B` | piston : sorti un temps sur deux |
-| `>` `<` | tapis roulant |
-| `P` | plateforme mobile, seule sa colonne d'ancrage porte à coup sûr |
-
-Une piste, c'est aussi une palette, une fonction `decor()` qui pose les props
-le long du bas-côté, et une fonction `pattern()` qui joue la musique croche
-par croche sur le banc de voix de `synth.js`.
-
-## Vérifier
+The server also listens on your local network, so you can open the address it prints on your phone. To check the eleven tracks:
 
 ```bash
 npm run validate
 ```
 
-Le validateur refuse les lignes mal dimensionnées et vérifie qu'il existe un
-chemin où la bille ne se déplace jamais de plus d'une colonne par ligne, sauts
-compris, en tenant compte des faisceaux et des pistons.
+How to write a track is explained in the [design notes](docs/notes.md) (in French).
 
-Passer le validateur ne prouve pas qu'une piste se joue : pour ça il y a un
-pilote automatique. Sur la page ouverte avec `?debug` :
+Built with three.js, Web Audio and Vite, without a game engine.
 
-```js
-await window.__sillon.autoplay()
-```
+## Rights
 
-Il calcule le chemin le plus central puis joue chaque piste image par image
-avec une horloge simulée, et renvoie la progression, la cause de mort et le
-compte de diamants. Son modèle de joueur anticipe d'une ligne mais ne revient
-jamais sur une colonne encore dangereuse : sans cette seconde règle il coupe
-les angles et meurt là où un humain passe.
-
-Les cinq pistes du disque terminent à 100 % avec ce pilote.
-
-## Organisation
-
-| Fichier | Rôle |
-| --- | --- |
-| `src/config.js` | géométrie, et tempo vers vitesse de défilement |
-| `src/levelkit.js` | vocabulaire des cartes, composition, validateur |
-| `src/tracks/*.js` | une piste : carte, palette, décor, motif musical |
-| `src/synth.js` | banc de voix WebAudio et séquenceur, horloge maîtresse |
-| `src/world.js` | scène three.js, obstacles animés, caméra |
-| `src/game.js` | états, collisions, checkpoints, progression |
-| `src/autoplay.js` | pilote automatique de vérification |
-| `src/input.js` | glissé tactile, clavier de secours |
-| `src/ui.js` | pochette, fiche de piste, bandeau de lecture |
-| `src/save.js` | progression locale, une entrée par piste |
-
-## Notes de conception
-
-La géométrie est fusionnée par matériau : chaque piste tient en quelques
-maillages (sol, néons, décor) plus des instances pour les diamants, les
-couronnes, les pistons et les faisceaux. L'ombre de la bille est un disque
-plaqué au sol plutôt qu'une ombre portée, pour tenir le taux d'images.
-
-Trois réglages non intuitifs, tous issus de tests :
-
-- la profondeur de collision d'un bloc est bridée sous une demi-ligne, sinon
-  deux obstacles proches se recouvrent et ne laissent aucun couloir latéral ;
-- les obstacles mobiles ont une période longue, parce que la bille reste un
-  temps non négligeable dans la zone de collision d'une ligne : un va-et-vient
-  rapide ne laisserait aucun côté sûr au moment du passage ;
-- le validateur ne considère comme sûre que la colonne d'ancrage d'une
-  plateforme, alors que le jeu, lui, porte la bille sur toute sa largeur : le
-  chemin garanti est volontairement plus strict que le jeu réel.
-
-La direction artistique est celle d'une pochette de disque imprimée : titre en
-grotesque condensée, métadonnées en machine à écrire, encre crème sur carton.
-La couleur d'accent de l'interface est injectée par le jeu et change avec la
-piste en cours.
+Designed and coded by Altaxia, music included. This repository has no open source licence. You are welcome to read the code and play; please ask before reusing it.
